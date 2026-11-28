@@ -27,7 +27,7 @@ namespace Astra;
         public override string Author => "晴空Azure";
 
         /// <inheritdoc />
-        public override string Name => "Azure Framework - 晴空框架";
+        public override string Name => "Astra Framework - 群星框架";
 
         /// <inheritdoc />
         public override string Description => "本框架提供了一套标准化、低耦合的架构，用于自动管理自定义事件处理器、Harmony 补丁、倒计时与提示系统，所有组件均支持通过字符串 Id 进行精确控制。";
