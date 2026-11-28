@@ -22,6 +22,7 @@
 
 ### Changed
 
+- 插件显示名称改为 `Astra Framework - 群星框架`（原 `Azure Framework - 晴空框架`）。
 - **BREAKING**：`TeamRef` 更名为 `TeamEntry`；属性统一为 `Vanilla` / `Custom` / `CustomId`（`TeamEntry` 为 `Vanilla` / `Custom`）。
 - **BREAKING**：Entry 工厂统一为 `FromVanilla(...)` / `FromCustom(...)` / `FromCustom<T>()`；移除旧 `Vanilla(...)` / `Custom(...)` 工厂。
 - **BREAKING**：删除 `ICustomWaveRoleSpawnerV2`、`CustomWaveApi.RoleSpawner` 与 `SetRoleSpawner`；只保留单接口 `ICustomWaveRoleSpawner.TrySpawn(RoleEntry, Player)`。
