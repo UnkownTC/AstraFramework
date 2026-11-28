@@ -6,7 +6,7 @@
 
 基于 LabAPI · 自定义内容 · 托管补丁 · 声明式事件
 
-![Version](https://img.shields.io/badge/version-8.0.0-2ea043)
+![Version](https://img.shields.io/badge/version-0.1.0-2ea043)
 ![Framework](https://img.shields.io/badge/.NET%20Framework-4.8.1-512bd4)
 ![Platform](https://img.shields.io/badge/platform-SCP%3A%20SL%20server-6f42c1)
 ![License](https://img.shields.io/badge/license-MIT-yellow)
@@ -281,7 +281,7 @@ tools/                   vsbuild.py、ApiDoc.cs
 
 ## 版本
 
-当前版本：**8.0.0**
+当前版本：**0.1.0**（版本线重置；8.0.0 及更早为历史）
 
 采用 `MAJOR.MINOR.PATCH`：
 
