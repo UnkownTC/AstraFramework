@@ -23,7 +23,7 @@ AstraFramework 是运行在 SCP: Secret Laboratory 服务端的**框架库**，�
 
 | 领域 | 提供的能力 |
 |---|---|
-| 角色 / 阵营 / 波次 | `CustomRole`、`TeamRef`、`CustomWave`；波次调度、权重波次、支援波池、原版波次适配 |
+| 角色 / 阵营 / 波次 | `CustomRole`、`TeamEntry`、`CustomWave`；波次调度、权重波次、支援波池、原版波次适配 |
 | 物品 | `CustomItem` / `CustomFirearm` 及装备、拾取、使用、换弹、瞄准、射击等扩展钩子 |
 | 效果 / 技能 | `CustomEffect` 叠加与控制器、`CustomAbility` 及玩家技能管理、HumeShield 扩展 |
 | 事件 | `[EventMethod]` 声明式订阅、增强事件处理器、事件生命周期管理 |
@@ -55,13 +55,13 @@ public sealed class ScoutRole : CustomRole
     public override string Name => "侦察兵";
     public override RoleTypeId RoleType => RoleTypeId.ClassD;
 
-    // 自定义阵营可写成 TeamRef.FromCustom(team)；原版阵营可直接隐式转换。
-    public override TeamRef Team => PlayerRoles.Team.ChaosInsurgency;
+    // 自定义阵营可写成 TeamEntry.FromCustom(team) 或 TeamEntry.FromCustom<MyTeam>()；原版阵营可直接隐式转换。
+    public override TeamEntry Team => PlayerRoles.Team.ChaosInsurgency;
 
     public override float MaxHealth { get; set; } = 120f;
 
     public override IReadOnlyList<ItemEntry> Items { get; set; } =
-        [ItemEntry.Vanilla(ItemType.Medkit)];
+        [ItemEntry.FromVanilla(ItemType.Medkit)];
 }
 ```
 
@@ -110,8 +110,8 @@ public sealed class ScoutWave : CustomWave
 
     public override IReadOnlyList<WaveSpawnEntry> Spawns { get; } =
     [
-        WaveSpawnEntry.Custom("scout", 2),
-        WaveSpawnEntry.Vanilla(RoleTypeId.ClassD, -1),
+        WaveSpawnEntry.FromCustom("scout", 2),
+        WaveSpawnEntry.FromVanilla(RoleTypeId.ClassD, -1),
     ];
 }
 ```
@@ -133,7 +133,7 @@ public sealed class ScoutWave : CustomWave, ISpawnOnRoundStart
 
     public override IReadOnlyList<WaveSpawnEntry> Spawns { get; } =
     [
-        WaveSpawnEntry.Custom("scout", 2),
+        WaveSpawnEntry.FromCustom("scout", 2),
     ];
 
     public int MinSpawnCount => 1;

@@ -73,7 +73,7 @@ internal static class CustomWaveManager
 
                 foreach (var team in wave.Teams)
                 {
-                    if (team.CustomTeam is not { } customTeam)
+                    if (team.Custom is not { } customTeam)
                         continue;   // 原版阵营条目只用于配色 / 兜底
 
                     customTeam.AddWave(wave);
@@ -109,7 +109,7 @@ internal static class CustomWaveManager
             return false;
         }
 
-        IReadOnlyList<TeamRef> teams;
+        IReadOnlyList<TeamEntry> teams;
         try
         {
             teams = wave.Teams;
@@ -125,7 +125,7 @@ internal static class CustomWaveManager
 
         foreach (var team in teams)
         {
-            if (team.CustomTeam is not { } customTeam)
+            if (team.Custom is not { } customTeam)
                 continue;   // 原版阵营条目只用于配色 / 兜底
 
             customTeam.AddWave(wave);
@@ -148,7 +148,7 @@ internal static class CustomWaveManager
         try
         {
             foreach (var team in wave.Teams)
-                team.CustomTeam?.RemoveWave(wave);
+                team.Custom?.RemoveWave(wave);
         }
         catch (Exception ex)
         {

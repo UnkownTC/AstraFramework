@@ -67,7 +67,7 @@ namespace Astra.Roles;
         /// <remarks>
         /// 仅影响敌我判定（伤害是否走友伤系统），不改变原版 <see cref="PlayerRoles.Team"/> 的显示与计分。
         /// </remarks>
-        public virtual TeamRef Team => RoleType.GetTeam();
+        public virtual TeamEntry Team => RoleType.GetTeam();
 
         /// <summary>判断指定玩家当前是否持有本角色（按 <see cref="Id"/> 比对）。</summary>
         /// <param name="player">待判断的玩家，可为 <see langword="null"/>。</param>
@@ -115,7 +115,7 @@ namespace Astra.Roles;
                         var customItem = entry.ResolveCustom();
                         if (customItem is null)
                         {
-                            Logger.Error($"[CustomRole] 角色 {Id} 引用的自定义物品 {entry.CustomItemId} 未注册，已跳过。");
+                            Logger.Error($"[CustomRole] 角色 {Id} 引用的自定义物品 {entry.CustomId} 未注册，已跳过。");
                             continue;
                         }
 

@@ -10,43 +10,43 @@ namespace Astra.Roles;
 /// <remarks>
 /// <para>
 /// 原版角色用 <see cref="RoleTypeId"/>；自定义角色可传实例或 Id（Id 在解析时查当前模板注册表）。
-/// 自定义条目的 <see cref="VanillaRole"/> 优先取其 <see cref="CustomRole.RoleType"/>。
+/// 自定义条目的 <see cref="Vanilla"/> 优先取其 <see cref="CustomRole.RoleType"/>。
 /// </para>
 /// <para>
-/// 相等性：原版按 <see cref="RoleTypeId"/>，自定义按 <see cref="CustomRoleId"/>（忽略大小写）。
+/// 相等性：原版按 <see cref="RoleTypeId"/>，自定义按 <see cref="CustomId"/>（忽略大小写）。
 /// </para>
 /// </remarks>
 public readonly struct RoleEntry : IEquatable<RoleEntry>
 {
-    private RoleEntry(RoleTypeId vanillaRole, CustomRole? customRole, string? customRoleId)
+    private RoleEntry(RoleTypeId vanilla, CustomRole? custom, string? customId)
     {
-        VanillaRole = vanillaRole;
-        CustomRole = customRole;
-        CustomRoleId = customRoleId;
+        Vanilla = vanilla;
+        Custom = custom;
+        CustomId = customId;
     }
 
     /// <summary>原版角色类型；自定义条目为其 <see cref="CustomRole.RoleType"/>；未解析时为 <see cref="RoleTypeId.None"/>。</summary>
-    public RoleTypeId VanillaRole { get; }
+    public RoleTypeId Vanilla { get; }
 
     /// <summary>自定义角色定义；原版条目或尚未注册时为 <see langword="null"/>。</summary>
-    public CustomRole? CustomRole { get; }
+    public CustomRole? Custom { get; }
 
     /// <summary>自定义角色 Id；原版条目为 <see langword="null"/>。</summary>
-    public string? CustomRoleId { get; }
+    public string? CustomId { get; }
 
     /// <summary>是否为自定义角色条目。</summary>
-    public bool IsCustom => CustomRole is not null || !string.IsNullOrWhiteSpace(CustomRoleId);
+    public bool IsCustom => Custom is not null || !string.IsNullOrWhiteSpace(CustomId);
 
     /// <summary>声明一个原版角色条目。</summary>
     /// <param name="role">原版角色类型。</param>
     /// <returns>角色条目。</returns>
-    public static RoleEntry Vanilla(RoleTypeId role) => new(role, null, null);
+    public static RoleEntry FromVanilla(RoleTypeId role) => new(role, null, null);
 
     /// <summary>用自定义角色定义声明条目。</summary>
     /// <param name="role">自定义角色定义。</param>
     /// <returns>角色条目。</returns>
     /// <exception cref="ArgumentNullException"><paramref name="role"/> 为 <see langword="null"/>。</exception>
-    public static RoleEntry Custom(CustomRole role)
+    public static RoleEntry FromCustom(CustomRole role)
     {
         if (role is null)
             throw new ArgumentNullException(nameof(role));
@@ -58,7 +58,7 @@ public readonly struct RoleEntry : IEquatable<RoleEntry>
     /// <typeparam name="T">自定义角色类型。</typeparam>
     /// <returns>角色条目。</returns>
     /// <exception cref="InvalidOperationException">该类型尚未注册为角色模板。</exception>
-    public static RoleEntry Custom<T>() where T : CustomRole
+    public static RoleEntry FromCustom<T>() where T : CustomRole
     {
         if (!CustomRoleTemplateManager.TryGetRoleTemplate(typeof(T), out var role))
             throw new InvalidOperationException($"未注册自定义角色模板 {typeof(T).FullName}。");
@@ -70,7 +70,7 @@ public readonly struct RoleEntry : IEquatable<RoleEntry>
     /// <param name="id">自定义角色 Id。</param>
     /// <returns>角色条目。</returns>
     /// <exception cref="ArgumentException"><paramref name="id"/> 为空白。</exception>
-    public static RoleEntry Custom(string id)
+    public static RoleEntry FromCustom(string id)
     {
         if (string.IsNullOrWhiteSpace(id))
             throw new ArgumentException("自定义角色 Id 不能为空白。", nameof(id));
@@ -82,20 +82,20 @@ public readonly struct RoleEntry : IEquatable<RoleEntry>
 
     /// <summary>原版角色隐式转换为条目。</summary>
     /// <param name="role">原版角色类型。</param>
-    public static implicit operator RoleEntry(RoleTypeId role) => Vanilla(role);
+    public static implicit operator RoleEntry(RoleTypeId role) => FromVanilla(role);
 
     /// <summary>自定义角色隐式转换为条目。</summary>
     /// <param name="role">自定义角色定义。</param>
-    public static implicit operator RoleEntry(CustomRole role) => Custom(role);
+    public static implicit operator RoleEntry(CustomRole role) => FromCustom(role);
 
     /// <summary>解析出自定义角色定义（Id 条目会查当前模板注册表）。</summary>
     /// <returns>定义；原版或未注册时为 <see langword="null"/>。</returns>
     internal CustomRole? ResolveCustom()
     {
-        if (CustomRole is not null)
-            return CustomRole;
+        if (Custom is not null)
+            return Custom;
 
-        if (CustomRoleId is not { Length: > 0 } id)
+        if (CustomId is not { Length: > 0 } id)
             return null;
 
         return CustomRoleTemplateManager.TryGetRoleTemplate(id, out var role) ? role : null;
@@ -106,10 +106,10 @@ public readonly struct RoleEntry : IEquatable<RoleEntry>
     internal RoleTypeId ResolveVanillaRole()
     {
         if (!IsCustom)
-            return VanillaRole;
+            return Vanilla;
 
         var resolved = ResolveCustom();
-        return resolved is not null ? resolved.RoleType : VanillaRole;
+        return resolved is not null ? resolved.RoleType : Vanilla;
     }
 
     /// <inheritdoc />
@@ -119,9 +119,9 @@ public readonly struct RoleEntry : IEquatable<RoleEntry>
             return false;
 
         return IsCustom
-            ? string.Equals(CustomRole?.Id ?? CustomRoleId, other.CustomRole?.Id ?? other.CustomRoleId,
+            ? string.Equals(Custom?.Id ?? CustomId, other.Custom?.Id ?? other.CustomId,
                 StringComparison.OrdinalIgnoreCase)
-            : VanillaRole == other.VanillaRole;
+            : Vanilla == other.Vanilla;
     }
 
     /// <inheritdoc />
@@ -130,10 +130,10 @@ public readonly struct RoleEntry : IEquatable<RoleEntry>
     /// <inheritdoc />
     public override int GetHashCode() =>
         IsCustom
-            ? StringComparer.OrdinalIgnoreCase.GetHashCode(CustomRole?.Id ?? CustomRoleId ?? string.Empty)
-            : (int)VanillaRole;
+            ? StringComparer.OrdinalIgnoreCase.GetHashCode(Custom?.Id ?? CustomId ?? string.Empty)
+            : (int)Vanilla;
 
     /// <inheritdoc />
     public override string ToString() =>
-        IsCustom ? $"Custom:{CustomRole?.Id ?? CustomRoleId}" : $"Vanilla:{VanillaRole}";
+        IsCustom ? $"Custom:{Custom?.Id ?? CustomId}" : $"Vanilla:{Vanilla}";
 }

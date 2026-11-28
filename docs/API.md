@@ -67,8 +67,8 @@ C# 模板由自动注册扫描 Type 创建；Lua / 外部框架可直接注册�
 - 同 Id 不同实例会被拒绝（不覆盖）；同实例重复注册幂等。
 - 注册顺序：阵营 → 波次 → 物品 → 角色；注销顺序相反：角色 → 物品 → 波次 → 阵营。技能无跨域依赖，可随每次注册处理。
 - `Unregister` 只注销模板；玩家身上已套用的角色 / 技能 / 物品实例需调用方自行处理。
-- 波次角色生成器支持链式：`CustomWaveApi.AddRoleSpawner(...)` 按注册顺序依次尝试；`SetRoleSpawner` 仍为「替换全部」。实现 `ICustomWaveRoleSpawnerV2` 可接收原版 + 自定义角色条目（`RoleEntry`），旧接口只处理自定义角色 Id。
-- Entry 化：波次的 `Teams` 用 `TeamRef`、`Roles` / `Table` 用 `RoleEntry`、额外刷新项用 `WaveSpawnEntry`；角色的初始物品 `Items` 用 `ItemEntry`。
+- 波次角色生成器只有一个出口：`CustomWaveApi.AddRoleSpawner(ICustomWaveRoleSpawner)` 按注册顺序依次尝试，首个成功即结束；`ICustomWaveRoleSpawner.TrySpawn(RoleEntry, Player)` 同时接收原版与自定义角色条目，纯原版角色在没有生成器时由框架直接 `SetRole` 兜底。
+- Entry 化：波次的 `Teams` 用 `TeamEntry`、`Roles` / `Table` 用 `RoleEntry`、额外刷新项用 `WaveSpawnEntry`；角色的初始物品 `Items` 用 `ItemEntry`。Entry 统一提供 `FromVanilla(...)` / `FromCustom(...)` / `FromCustom<T>()`，属性为 `Vanilla` / `Custom` / `CustomId`。
 
 ### 1.5 按来源撤销（插件生命周期）
 
@@ -94,9 +94,9 @@ _scope.Dispose();
 
 | 我要做… | 继承 / 实现 | 用哪个入口 | 要点 |
 | --- | --- | --- | --- |
-| 自定义角色 | `CustomRole`；要技能 / 护盾 / 效果时用 `StandardRole` | 套用 `CustomRoleApi.AddRole<T>(player)` 或 `AddRole(player, id)`；查询 `GetRole` / `TryGetRole`；移除 `RemoveRole` | `Id` 全局唯一。事件回调跑在模板实例上，判断「该玩家是否正持有同类角色」用 `Check(player)`，不要比 `Owner`（模板恒为 `null`）。阵营归属读 `Team`（`TeamRef`）；初始物品 `Items` 用 `ItemEntry`（原版 ItemType / 自定义物品 Id，自定义物品会走 `Give`） |
+| 自定义角色 | `CustomRole`；要技能 / 护盾 / 效果时用 `StandardRole` | 套用 `CustomRoleApi.AddRole<T>(player)` 或 `AddRole(player, id)`；查询 `GetRole` / `TryGetRole`；移除 `RemoveRole` | `Id` 全局唯一。事件回调跑在模板实例上，判断「该玩家是否正持有同类角色」用 `Check(player)`，不要比 `Owner`（模板恒为 `null`）。阵营归属读 `Team`（`TeamEntry`）；初始物品 `Items` 用 `ItemEntry`（原版 ItemType / 自定义物品 Id，自定义物品会走 `Give`；统一用 `ItemEntry.FromVanilla` / `FromCustom` / `FromCustom<T>`） |
 | 自定义阵营 | `CustomTeam` | 查询 `CustomTeamApi.Teams` / `Find` / `Find<T>` | 一次性实例化、跨回合复用，可直接持有实例引用 |
-| 自定义波次 | `CustomWave`（`Id` / `Name` / `Teams`：`IReadOnlyList<TeamRef>`）；角色侧实现 `IWaveSpawnRole` 声明归属与默认数量，波次可用 `Spawns`（`WaveSpawnEntry`）额外声明 / 覆盖刷新项 | 宿主注册生成器 `ICustomWaveRoleSpawner`（`SetRoleSpawner`）或 `ICustomWaveRoleSpawnerV2`（`AddRoleSpawner`）；执行 `CustomWaveApi.Spawn`；加权调度用 `WaveScheduler` | `Roles` / `Table` 用 `RoleEntry`（原版 + 自定义可混编）；角色可用 `IWaveSpawnCountProvider` 按波次声明数量；波次实现 `IWeightedWave` 后 `WaveScheduler.Load/Advance` 按权重与人数门槛推进；主阵营读 `Team`（`TeamRef`）；无生成器时原版角色由框架直接套用、自定义角色会失败；支援池用 `SupportWavePool`（Register / SetWeight / Pick / GetWithFallback）；原版波次标记用 `VanillaWaveDispatch` / `VanillaWaveAdapter`；`CustomWaveApi.Spawn(id, players)` 可直接执行 |
+| 自定义波次 | `CustomWave`（`Id` / `Name` / `Teams`：`IReadOnlyList<TeamEntry>`）；角色侧实现 `IWaveSpawnRole` 声明归属与默认数量，波次可用 `Spawns`（`WaveSpawnEntry`）额外声明 / 覆盖刷新项 | 宿主注册生成器 `ICustomWaveRoleSpawner`（`AddRoleSpawner`）；执行 `CustomWaveApi.Spawn`；加权调度用 `WaveScheduler` | `Roles` / `Table` 用 `RoleEntry`（原版 + 自定义可混编）；角色可用 `IWaveSpawnCountProvider` 按波次声明数量；波次实现 `IWeightedWave` 后 `WaveScheduler.Load/Advance` 按权重与人数门槛推进；主阵营读 `Team`（`TeamEntry`）；无生成器时原版角色由框架直接套用、自定义角色会失败；支援池用 `SupportWavePool`（Register / SetWeight / Pick / GetWithFallback）；原版波次标记用 `VanillaWaveDispatch` / `VanillaWaveAdapter`；`CustomWaveApi.Spawn(id, players)` 可直接执行 |
 | 自定义物品 | `CustomItem`（`Id` / `Name` / `BaseItem`），或 `CustomFirearm` / `CustomMicroHid` / `CustomJailbird` / `CustomParticleDisruptor` | 发放 `CustomItemApi.Give<T>(player)` 或 `Give(player, id)`；查询 `Find` / `FindByItem` | 复用原版 `ItemType`，同一 `BaseItem` 只能注册一个自定义物品（重复注册告警并跳过）；射击默认不介入，只有覆写 `OnShooting` 的物品才算接管开火；装备 / 拾取 / 使用 / 投掷 / 换弹 / 瞄准 / 命中均有可覆写钩子 |
 | 刷怪点 / 位置 | `PositionEntry` / `SpawnPointEntry` / `ISpawnDefinition` | 构造 `PositionEntry.Find(Vector3)` / `Find(RoomIdentifier, local)` / `Find(RoomName/Zone/Shape/组合, local)` / `Random(local)`；`SpawnPointEntry.Find(...)` / `Random(...)`；解析 `TryGetWorldPosition` / `TryResolve`；传送 `Teleport(player)` 或 `player.Teleport(entry)` | 精确世界坐标或具体房间稳定；只给筛选条件时解析阶段随机选房；未指定旋转时 `TryResolve` 返回随机水平朝向；具体房间引用失效时回退到筛选条件重新选房；`PositionEntry.Teleport` 不修改朝向，`SpawnPointEntry.Teleport` 同时应用旋转 |
 | 刷新点定义 | `ISpawnDefinition` | 只声明 `CustomSpawnPoints`；`StandardRole` 用它选择出生点 | 不规定生成数量或实体；`CustomSpawnPoints` 为空表示允许生成但不传送；物品仍需要至少一个刷新点 |
@@ -132,7 +132,7 @@ _scope.Dispose();
 
 > 本节由 `tools/ApiDoc.cs` 扫描 `src/Astra.Framework/**/*.cs` 生成，**请勿手改**；改动公开签名后重新生成。
 
-- **统计**：公开类型 117 个（class 77 / enum 8 / interface 22 / struct 10），命名空间 23 个；公开成员 790 个。
+- **统计**：公开类型 116 个（class 77 / enum 8 / interface 21 / struct 10），命名空间 23 个；公开成员 790 个。
 - **口径**：`public` 与 `protected` 成员均属对外 API（后者可被子类使用）；`internal` / `private` / `file` / `private protected` 不收录。
 
 ### 命名空间索引
@@ -160,8 +160,8 @@ _scope.Dispose();
 | `Astra.Roles` | `CustomRole`、`CustomRoleApi`、`IOriginalRole`、`RoleEntry`、`StandardRole` |
 | `Astra.ServerSpecificSettings` | `ServerSpecificSettingBase`、`ServerSpecificSettingManager` |
 | `Astra.Spawning` | `RoundStartSpawnManager` |
-| `Astra.Teams` | `CustomTeam`、`CustomTeamApi`、`CustomTeamRelation`、`CustomTeamResolver`、`RelationEntry`、`RelationEntryKind`、`TeamRef` |
-| `Astra.Waves` | `CustomWave`、`CustomWaveApi`、`DelegatedWaveSorter<T>`、`ICustomWaveRoleSpawner`、`ICustomWaveRoleSpawnerV2`、`IWaveSorter<in T>`、`IWaveSpawnCountProvider`、`IWaveSpawnRole`、`IWeightedWave`、`SupportWavePool`、`VanillaWaveAdapter`、`VanillaWaveDispatch`、`WaveComposition`、`WaveScheduler`、`WaveSorterExtensions`、`WaveSpawnEntry`、`WeightedWaveAdapter` |
+| `Astra.Teams` | `CustomTeam`、`CustomTeamApi`、`CustomTeamRelation`、`CustomTeamResolver`、`RelationEntry`、`RelationEntryKind`、`TeamEntry` |
+| `Astra.Waves` | `CustomWave`、`CustomWaveApi`、`DelegatedWaveSorter<T>`、`ICustomWaveRoleSpawner`、`IWaveSorter<in T>`、`IWaveSpawnCountProvider`、`IWaveSpawnRole`、`IWeightedWave`、`SupportWavePool`、`VanillaWaveAdapter`、`VanillaWaveDispatch`、`WaveComposition`、`WaveScheduler`、`WaveSorterExtensions`、`WaveSpawnEntry`、`WeightedWaveAdapter` |
 
 ---
 
@@ -1317,13 +1317,14 @@ _scope.Dispose();
 
 > 物品条目：同时表达「原版物品类型」与「自定义物品定义」，供角色初始物品等场景统一声明。
 
-- `public ItemType VanillaType { get; }` — 原版物品类型；自定义条目为其承载类型；未解析的 Id-only 条目为 None。
-- `public CustomItem? CustomItem { get; }` — 自定义物品定义；原版条目或尚未注册时为 null。
-- `public string? CustomItemId { get; }` — 自定义物品 Id；原版条目为 null。
+- `public ItemType Vanilla { get; }` — 原版物品类型；自定义条目为其承载类型；未解析的 Id-only 条目为 None。
+- `public CustomItem? Custom { get; }` — 自定义物品定义；原版条目或尚未注册时为 null。
+- `public string? CustomId { get; }` — 自定义物品 Id；原版条目为 null。
 - `public bool IsCustom { get; }` — 是否为自定义物品条目。
-- `public static ItemEntry Vanilla(ItemType type)` — 声明一个原版物品条目。
-- `public static ItemEntry Custom(CustomItem item)` — 用自定义物品定义声明条目。
-- `public static ItemEntry Custom(string id)` — 用自定义物品 Id 声明条目；应用时再解析定义。
+- `public static ItemEntry FromVanilla(ItemType type)` — 声明一个原版物品条目。
+- `public static ItemEntry FromCustom(CustomItem item)` — 用自定义物品定义声明条目。
+- `public static ItemEntry FromCustom(string id)` — 用自定义物品 Id 声明条目；应用时再解析定义。
+- `public static ItemEntry FromCustom<T>() where T : CustomItem` — 用已注册的自定义物品类型声明条目。
 - `public bool Equals(ItemEntry other)`
 - `public override bool Equals(object? obj)`
 - `public override int GetHashCode()`
@@ -1590,7 +1591,7 @@ _scope.Dispose();
 - `public virtual bool ClearInventory { get; set; }`
 - `public bool IsDestroyed { get; private set; }`
 - `public virtual string RoleColor { get; }` — 角色配色，由 RoleType 推导，只读。
-- `public virtual TeamRef Team { get; }` — 角色所属阵营：自定义阵营优先，未声明时由 RoleType 推导原版阵营。
+- `public virtual TeamEntry Team { get; }` — 角色所属阵营：自定义阵营优先，未声明时由 RoleType 推导原版阵营。
 - `public bool Check(Player player)` — 判断指定玩家当前是否持有本角色（按 Id 比对）。
 - `protected virtual void OnAdded(Player player)`
 - `protected virtual void OnRemoved(Player player)`
@@ -1635,14 +1636,14 @@ _scope.Dispose();
 
 > 角色条目：同时表达「原版角色类型」与「自定义角色定义」，用于波次组成等需要混编的场景。
 
-- `public RoleTypeId VanillaRole { get; }` — 原版角色类型；自定义条目为其 RoleType；未解析时为 None。
-- `public CustomRole? CustomRole { get; }` — 自定义角色定义；原版条目或尚未注册时为 null。
-- `public string? CustomRoleId { get; }` — 自定义角色 Id；原版条目为 null。
+- `public RoleTypeId Vanilla { get; }` — 原版角色类型；自定义条目为其 RoleType；未解析时为 None。
+- `public CustomRole? Custom { get; }` — 自定义角色定义；原版条目或尚未注册时为 null。
+- `public string? CustomId { get; }` — 自定义角色 Id；原版条目为 null。
 - `public bool IsCustom { get; }` — 是否为自定义角色条目。
-- `public static RoleEntry Vanilla(RoleTypeId role)` — 声明一个原版角色条目。
-- `public static RoleEntry Custom(CustomRole role)` — 用自定义角色定义声明条目。
-- `public static RoleEntry Custom<T>() where T : CustomRole` — 用已注册的自定义角色模板类型声明条目。
-- `public static RoleEntry Custom(string id)` — 用自定义角色 Id 声明条目；解析时再查模板注册表。
+- `public static RoleEntry FromVanilla(RoleTypeId role)` — 声明一个原版角色条目。
+- `public static RoleEntry FromCustom(CustomRole role)` — 用自定义角色定义声明条目。
+- `public static RoleEntry FromCustom<T>() where T : CustomRole` — 用已注册的自定义角色模板类型声明条目。
+- `public static RoleEntry FromCustom(string id)` — 用自定义角色 Id 声明条目；解析时再查模板注册表。
 - `public bool Equals(RoleEntry other)`
 - `public override bool Equals(object? obj)`
 - `public override int GetHashCode()`
@@ -1826,36 +1827,37 @@ _scope.Dispose();
 - `Faction` — 原版派系（如 SCP）。
 - `CustomTeam` — 自定义阵营 Id。
 
-#### `TeamRef`
+#### `TeamEntry`
 
-`public readonly struct TeamRef : IEquatable<TeamRef>`
+`public readonly struct TeamEntry : IEquatable<TeamEntry>`
 
-源码：`src/Astra.Framework/Teams/TeamRef.cs`
+源码：`src/Astra.Framework/Teams/TeamEntry.cs`
 
-> 阵营引用：把「自定义阵营」与「原版阵营」收敛到同一种值类型，供角色等组件统一表达阵营归属。
+> 阵营条目：把「自定义阵营」与「原版阵营」收敛到同一种值类型，供角色等组件统一表达阵营归属。
 
-- `public TeamRef(CustomTeam? customTeam, Team vanillaTeam)` — 用自定义阵营（可选）与原版阵营构造阵营引用。
-- `public CustomTeam? CustomTeam { get; }` — 自定义阵营；为 null 表示只使用原版阵营。
-- `public Team VanillaTeam { get; }` — 原版阵营：自定义阵营存在时为其声明的 VanillaTeam 锚点。
+- `public TeamEntry(CustomTeam? custom, Team vanilla)` — 用自定义阵营（可选）与原版阵营构造阵营条目。
+- `public CustomTeam? Custom { get; }` — 自定义阵营；为 null 表示只使用原版阵营。
+- `public Team Vanilla { get; }` — 原版阵营：自定义阵营存在时为其声明的 VanillaTeam 锚点。
 - `public bool IsCustom { get; }` — 是否由自定义阵营接管。
-- `public static TeamRef FromVanilla(Team team)` — 用原版阵营构造阵营引用。
-- `public static TeamRef FromCustom(CustomTeam team)` — 用自定义阵营构造阵营引用，原版阵营取其锚点。
-- `public bool Equals(TeamRef other)`
+- `public static TeamEntry FromVanilla(Team team)` — 用原版阵营构造阵营条目。
+- `public static TeamEntry FromCustom(CustomTeam team)` — 用自定义阵营构造阵营条目，原版阵营取其锚点。
+- `public static TeamEntry FromCustom<T>() where T : CustomTeam` — 用已注册的自定义阵营类型构造阵营条目。
+- `public bool Equals(TeamEntry other)`
 - `public override bool Equals(object? obj)`
 - `public override int GetHashCode()`
 - `public override string ToString()`
-- `public static implicit operator TeamRef(Team team)` — 原版阵营隐式转换为阵营引用。
-- `public static implicit operator TeamRef(CustomTeam team)` — 自定义阵营隐式转换为阵营引用。
-- `public static implicit operator Team(TeamRef team)` — 阵营引用隐式转换为原版阵营（自定义阵营时取其 VanillaTeam 锚点）。
-- `public static bool operator ==(TeamRef left, TeamRef right)` — 比较两个阵营引用是否相同（自定义阵营按实例、原版阵营按枚举值）。
-- `public static bool operator !=(TeamRef left, TeamRef right)` — 比较两个阵营引用是否不同。
+- `public static implicit operator TeamEntry(Team team)` — 原版阵营隐式转换为阵营条目。
+- `public static implicit operator TeamEntry(CustomTeam team)` — 自定义阵营隐式转换为阵营条目。
+- `public static implicit operator Team(TeamEntry entry)` — 阵营条目隐式转换为原版阵营（自定义阵营时取其 VanillaTeam 锚点）。
+- `public static bool operator ==(TeamEntry left, TeamEntry right)` — 比较两个阵营条目是否相同（自定义阵营按实例、原版阵营按枚举值）。
+- `public static bool operator !=(TeamEntry left, TeamEntry right)` — 比较两个阵营条目是否不同。
 
 
 ### `Astra.Waves`
 
 #### `CustomWave`
 
-`public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnregister`
+`public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnregister, ISpawnDefinition`
 
 源码：`src/Astra.Framework/Waves/CustomWave.cs`
 
@@ -1864,10 +1866,11 @@ _scope.Dispose();
 - `public abstract string Id { get; }`
 - `public abstract string Name { get; }`
 - `public virtual IReadOnlyDictionary<RoleEntry, int> Table { get; }` — 刷新配置：角色条目 → 数量（-1 表示填充剩余玩家）。
-- `public virtual TeamRef Team { get; }` — 波次的主阵营：自定义阵营优先，未声明时回落到原版 OtherAlive。
-- `public virtual IReadOnlyList<TeamRef> Teams { get; }` — 本波次归属的阵营条目列表（自定义阵营与原版阵营可混编）。
+- `public virtual TeamEntry Team { get; }` — 波次的主阵营：自定义阵营优先，未声明时回落到原版 OtherAlive。
+- `public virtual IReadOnlyList<TeamEntry> Teams { get; }` — 本波次归属的阵营条目列表（自定义阵营与原版阵营可混编）。
 - `public IReadOnlyList<RoleEntry> Roles { get; }` — 本波次包含的角色条目（自定义角色由 IWaveSpawnRole 反向登记）。
 - `public virtual IReadOnlyList<WaveSpawnEntry> Spawns { get; }` — 额外声明的刷新型条目：可混编原版 / 自定义角色，并覆盖角色侧声明的数量。
+- `public virtual IReadOnlyDictionary<SpawnPointEntry, float> CustomSpawnPoints { get; }` — 本波次的自定义刷新点与概率；为空表示保留原版出生点、不做传送。
 - `public virtual bool ModifyThreat { get; }` — 是否参与设施威胁指数调整。
 - `public virtual float CustomThreat { get; }` — 自定义威胁调整值；小于零时由处理器按波次威胁等级计算。
 - `public virtual bool SpawnProtect { get; }` — 是否为生成的玩家附带出生保护。
@@ -1892,7 +1895,6 @@ _scope.Dispose();
 > 自定义波次对外 API：角色生成器注册与波次执行。
 
 - `public static IReadOnlyDictionary<string, CustomWave> Waves { get; }` — 当前回合的全部波次实例。
-- `public static ICustomWaveRoleSpawner? RoleSpawner { get; }` — 当前生效的角色生成器。
 - `public static CustomWave? Find(string id)` — 按 Id 查找当前回合的波次实例。
 - `public static T? Find<T>() where T : CustomWave` — 按类型查找波次实例。
 - `public static bool TryFind<T>(out T wave) where T : CustomWave` — 按类型查找波次实例。
@@ -1901,8 +1903,6 @@ _scope.Dispose();
 - `public static bool Register(CustomWave wave)` — 按实例注册波次（外部框架 / 动态定义用）。
 - `public static bool Register(CustomWave wave, RegistrationScope scope)` — 在指定注册作用域内按实例注册波次。
 - `public static bool Unregister(string id)` — 按 Id 注销波次。
-- `public static void SetRoleSpawner(ICustomWaveRoleSpawner spawner)` — 注册角色生成器（宿主插件在启动时调用一次；会替换已有的生成器链）。
-- `public static void SetRoleSpawner(Func<string, Player, bool> trySpawn)` — 用委托注册角色生成器（会替换已有的生成器链）。
 - `public static void AddRoleSpawner(ICustomWaveRoleSpawner spawner)` — 追加角色生成器：按注册顺序依次尝试，首个成功即结束。
 - `public static IReadOnlyList<Player> Spawn(string waveId, IEnumerable<Player> players)` — 按 Id 立即执行波次。
 - `public static IReadOnlyList<Player> Spawn(CustomWave wave, IEnumerable<Player> players)` — 立即执行指定波次实例。
@@ -1924,19 +1924,9 @@ _scope.Dispose();
 
 源码：`src/Astra.Framework/Waves/ICustomWaveRoleSpawner.cs`
 
-> 波次刷新角色的抽象出口：把「自定义角色 Id + 玩家」交给宿主实现。
+> 波次刷新角色的唯一出口：把角色条目（原版 / 自定义）与玩家交给宿主实现。
 
-- `bool TrySpawn(string roleId, Player player)` — 把玩家套用为指定自定义角色。
-
-#### `ICustomWaveRoleSpawnerV2`
-
-`public interface ICustomWaveRoleSpawnerV2 : ICustomWaveRoleSpawner`
-
-源码：`src/Astra.Framework/Waves/ICustomWaveRoleSpawnerV2.cs`
-
-> 扩展的角色生成器：同时接收原版与自定义角色条目。
-
-- `bool TrySpawn(RoleEntry role, Player player)` — 把玩家套用为指定角色条目（原版或自定义）。
+- `bool TrySpawn(RoleEntry role, Player player)` — 把玩家套用为指定角色条目。
 
 #### `IWaveSorter<in T>`
 
@@ -2068,9 +2058,10 @@ _scope.Dispose();
 - `public WaveSpawnEntry(RoleEntry role, int count)` — 构造刷新型条目。
 - `public RoleEntry Role { get; }` — 目标角色（原版或自定义）。
 - `public int Count { get; }` — 刷新数量；-1 表示填充剩余玩家。
-- `public static WaveSpawnEntry Custom(CustomRole role, int count)` — 用自定义角色实例创建条目。
-- `public static WaveSpawnEntry Custom(string roleId, int count)` — 用自定义角色 Id 创建条目。
-- `public static WaveSpawnEntry Vanilla(RoleTypeId role, int count)` — 用原版角色创建条目。
+- `public static WaveSpawnEntry FromCustom(CustomRole role, int count)` — 用自定义角色实例创建条目。
+- `public static WaveSpawnEntry FromCustom(string roleId, int count)` — 用自定义角色 Id 创建条目。
+- `public static WaveSpawnEntry FromCustom<T>(int count) where T : CustomRole` — 用已注册的自定义角色类型创建条目。
+- `public static WaveSpawnEntry FromVanilla(RoleTypeId role, int count)` — 用原版角色创建条目。
 
 #### `WeightedWaveAdapter`
 

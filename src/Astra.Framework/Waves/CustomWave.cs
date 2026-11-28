@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Astra.Loader;
+using Astra.Positions;
 using Astra.Roles;
 using Astra.Teams;
 
@@ -24,7 +25,7 @@ namespace Astra.Waves;
 /// <see cref="Table"/> 的取值语义：正数为上限；<c>-1</c> 表示「填充剩余玩家」，多个 -1 条目随机分配。
 /// </para>
 /// </remarks>
-public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnregister
+public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnregister, ISpawnDefinition
 {
     /// <inheritdoc />
     public abstract string Id { get; }
@@ -66,12 +67,12 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
     /// 波次的主阵营：自定义阵营优先，未声明时回落到原版 <see cref="PlayerRoles.Team.OtherAlive"/>。
     /// </summary>
     /// <remarks>
-    /// 与角色一致，用 <see cref="TeamRef"/> 同时承载自定义阵营与原版阵营；完整归属见 <see cref="Teams"/>。
+    /// 与角色一致，用 <see cref="TeamEntry"/> 同时承载自定义阵营与原版阵营；完整归属见 <see cref="Teams"/>。
     /// 需要固定原版阵营的波次直接覆写本属性返回 <see cref="PlayerRoles.Team"/> 即可（隐式转换）。
     /// </remarks>
-    public virtual TeamRef Team => Teams.Count > 0
+    public virtual TeamEntry Team => Teams.Count > 0
         ? Teams[0]
-        : TeamRef.FromVanilla(PlayerRoles.Team.OtherAlive);
+        : TeamEntry.FromVanilla(PlayerRoles.Team.OtherAlive);
 
     /// <summary>
     /// 本波次归属的阵营条目列表（自定义阵营与原版阵营可混编）。
@@ -80,7 +81,7 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
     /// 波次初始化时框架会把本波次反向登记到其中的自定义阵营（<see cref="CustomTeam.Waves"/>）；
     /// 原版阵营条目只用于配色 / 兜底。阵营与波次均为一次性实例化、跨回合复用，因此可直接持有实例引用。
     /// </remarks>
-    public virtual IReadOnlyList<TeamRef> Teams => [];
+    public virtual IReadOnlyList<TeamEntry> Teams => [];
 
     private readonly List<RoleEntry> _roles = [];
 
@@ -92,6 +93,17 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
     /// </summary>
     public virtual IReadOnlyList<WaveSpawnEntry> Spawns => [];
 
+    /// <summary>
+    /// 本波次的自定义刷新点与概率；为空表示保留原版出生点、不做传送。
+    /// </summary>
+    /// <remarks>
+    /// 波次分配角色成功后按概率选点并传送，语义与 <see cref="Astra.Roles.StandardRole"/> 一致；
+    /// 原版波次本身使用角色自带的 <c>SpawnpointHandler</c>，这里为自定义波次提供同等的覆盖能力。
+    /// </remarks>
+    public virtual IReadOnlyDictionary<SpawnPointEntry, float> CustomSpawnPoints => EmptySpawnPoints;
+
+    private static readonly Dictionary<SpawnPointEntry, float> EmptySpawnPoints = [];
+
     /// <summary>登记一个归属本波次的角色（框架在角色注册时调用）。</summary>
     /// <param name="role">角色模板实例。</param>
     internal void AddRole(CustomRole role)
@@ -99,7 +111,7 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
         if (role is null)
             return;
 
-        var entry = RoleEntry.Custom(role);
+        var entry = RoleEntry.FromCustom(role);
         if (!_roles.Contains(entry))
             _roles.Add(entry);
     }
@@ -109,7 +121,7 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
     internal void RemoveRole(CustomRole role)
     {
         if (role is not null)
-            _roles.Remove(RoleEntry.Custom(role));
+            _roles.Remove(RoleEntry.FromCustom(role));
     }
 
     /// <summary>清空本波次登记的角色（波次注销时调用）。</summary>
@@ -134,7 +146,7 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
     public virtual string? AnnouncementTranslation => null;
 
     /// <summary>波次配色：取主阵营中自定义阵营的配色，无自定义阵营时为白色。</summary>
-    public virtual Color WaveColor => Team.CustomTeam?.TeamColor ?? Color.white;
+    public virtual Color WaveColor => Team.Custom?.TeamColor ?? Color.white;
 
     /// <summary>
     /// 按 <see cref="Table"/> 把玩家分配到各角色并套用。
@@ -168,6 +180,10 @@ public abstract class CustomWave : ICustomContent, ICallOnRegister, ICallOnUnreg
                 var player = candidates.Dequeue();
                 if (player is null || !CustomWaveRoleSpawner.TrySpawn(slot.Key, player))
                     continue;
+
+                // 原版波次由角色的 SpawnpointHandler 决定落点；自定义波次在角色套用后用本波次的点覆盖。
+                if (SpawnPointSelector.TryPick(CustomSpawnPoints, out var spawnPoint))
+                    spawnPoint.Teleport(player);
 
                 ApplySpawnProtection(player);
                 OnWavePlayerSpawned(player);

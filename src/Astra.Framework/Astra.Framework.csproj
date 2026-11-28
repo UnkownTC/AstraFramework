@@ -211,6 +211,7 @@
     <Compile Include="Positions\PositionEntry.cs" />
     <Compile Include="Positions\PositionTeleport.cs" />
     <Compile Include="Positions\SpawnPointEntry.cs" />
+    <Compile Include="Positions\SpawnPointSelector.cs" />
     <Compile Include="Spawning\RoundStartSpawnManager.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Roles\CustomRole.cs" />
@@ -227,13 +228,12 @@
     <Compile Include="Teams\CustomTeamRelation.cs" />
     <Compile Include="Teams\CustomTeamResolver.cs" />
     <Compile Include="Teams\RelationEntry.cs" />
-    <Compile Include="Teams\TeamRef.cs" />
+    <Compile Include="Teams\TeamEntry.cs" />
     <Compile Include="Waves\CustomWave.cs" />
     <Compile Include="Waves\CustomWaveApi.cs" />
     <Compile Include="Waves\CustomWaveManager.cs" />
     <Compile Include="Waves\DelegatedWaveSorter.cs" />
     <Compile Include="Waves\ICustomWaveRoleSpawner.cs" />
-    <Compile Include="Waves\ICustomWaveRoleSpawnerV2.cs" />
     <Compile Include="Waves\IWaveSorter.cs" />
     <Compile Include="Waves\IWaveSpawnCountProvider.cs" />
     <Compile Include="Waves\IWaveSpawnRole.cs" />

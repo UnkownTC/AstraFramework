@@ -11,6 +11,22 @@
 - 版本号改为对外推送 / 发布时统一决定，日常提交不修改版本号；新增 `docs/VERSIONING.md`，并同步 `AGENTS.md`、`docs/STANDARD.md` 的版本规则。
 - 版本线重置为 0.1.0；8.0.0 及更早版本保留为历史。
 
+## [0.1.0] - 2026-11-29
+
+### Added
+
+- Entry 统一泛型工厂：`ItemEntry.FromCustom<T>()`、`RoleEntry.FromCustom<T>()`、`WaveSpawnEntry.FromCustom<T>(int)`、`TeamEntry.FromCustom<T>()`。
+- `CustomWave` 实现 `ISpawnDefinition`，新增 `CustomSpawnPoints`；波次角色生成后按该集合选点并传送。
+- 波次角色生成器支持原版角色条目（`RoleEntry.FromVanilla`），无生成器时由框架直接套用原版角色。
+- `CustomWaveApi.AddRoleSpawner` 统一为唯一生成器注册入口。
+
+### Changed
+
+- **BREAKING**：`TeamRef` 更名为 `TeamEntry`；属性统一为 `Vanilla` / `Custom` / `CustomId`（`TeamEntry` 为 `Vanilla` / `Custom`）。
+- **BREAKING**：Entry 工厂统一为 `FromVanilla(...)` / `FromCustom(...)` / `FromCustom<T>()`；移除旧 `Vanilla(...)` / `Custom(...)` 工厂。
+- **BREAKING**：删除 `ICustomWaveRoleSpawnerV2`、`CustomWaveApi.RoleSpawner` 与 `SetRoleSpawner`；只保留单接口 `ICustomWaveRoleSpawner.TrySpawn(RoleEntry, Player)`。
+- 版本线重置后首发 0.1.0；8.0.0 及更早版本保留为历史版本线。
+
 ## [8.0.0] - 2026-11-22
 
 ### Changed

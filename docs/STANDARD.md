@@ -31,8 +31,8 @@
 | `Astra.Positions` | 通用位置、刷新点与生成契约 | `PositionEntry`、`SpawnPointEntry`、`ISpawnDefinition`、`ISpawnOnRoundStart`、`ISpawnCondition`、`PositionTeleport` |
 | `Astra.Spawning` | 回合开始生成调度 | `RoundStartSpawnManager` |
 | `Astra.Roles` | 自定义角色 | `CustomRole`、`StandardRole`、`CustomRoleApi`、`RoleEntry`、`IOriginalRole` |
-| `Astra.Teams` | 自定义阵营与阵营关系 | `CustomTeam`、`CustomTeamApi`、`CustomTeamResolver`、`CustomTeamRelation`、`RelationEntry`、`RelationEntryKind`、`TeamRef` |
-| `Astra.Waves` | 自定义波次、刷新、排序与调度 | `CustomWave`、`CustomWaveApi`、`ICustomWaveRoleSpawner`、`ICustomWaveRoleSpawnerV2`、`IWaveSpawnRole`、`IWaveSpawnCountProvider`、`WaveScheduler`、`SupportWavePool`、`WeightedWaveAdapter`、`WaveComposition`、`WaveSpawnEntry`、`VanillaWaveDispatch`、`VanillaWaveAdapter` |
+| `Astra.Teams` | 自定义阵营与阵营关系 | `CustomTeam`、`CustomTeamApi`、`CustomTeamResolver`、`CustomTeamRelation`、`RelationEntry`、`RelationEntryKind`、`TeamEntry` |
+| `Astra.Waves` | 自定义波次、刷新、排序与调度 | `CustomWave`、`CustomWaveApi`、`ICustomWaveRoleSpawner`、`IWaveSpawnRole`、`IWaveSpawnCountProvider`、`WaveScheduler`、`SupportWavePool`、`WeightedWaveAdapter`、`WaveComposition`、`WaveSpawnEntry`、`VanillaWaveDispatch`、`VanillaWaveAdapter` |
 | `Astra.Items` | 自定义物品与枪械 | `CustomItem`、`CustomFirearm`、`CustomMicroHid`、`CustomJailbird`、`CustomParticleDisruptor`、`CustomItemApi`、`CustomItemEventHandler`、`ItemEntry` |
 | `Astra.Effects` | 自定义效果与效果叠加 | `CustomEffect`、`CustomEffectApi`、`CustomEffectController`、`CustomEffectHandler`、`EffectEntry`、`Effect`、`IEffects` |
 | `Astra.Abilities` | 自定义技能 | `CustomAbility`、`StandardAbility`、`CustomAbilityApi`、`CustomAbilityManager`、`IAbilityRole`、`IKeybind`、`ICooldown`、`IPlayerCondition` |
@@ -105,10 +105,10 @@ src/Astra.Framework/
 | 类别 | 类型 |
 |---|---|
 | 基类 | `CustomRole`、`StandardRole`、`CustomTeam`、`CustomWave`、`CustomItem`、`CustomFirearm`、`CustomMicroHid`、`CustomJailbird`、`CustomParticleDisruptor`、`CustomEffect`、`CustomAbility`、`StandardAbility`、`ServerSpecificSettingBase` |
-| 扩展接口 | `IIdentifiable`、`ICustomContent`、`ICallOnRegister`、`ICallOnUnregister`、`ICustomWaveRoleSpawner`、`ICustomWaveRoleSpawnerV2`、`IWaveSpawnRole`、`IWaveSpawnCountProvider`、`IWaveSorter<T>`、`IWeightedWave`、`IAbilityRole`、`IKeybind`、`ICooldown`、`IPlayerCondition`、`IEffects`、`ICustomHumeShieldStat`、`ICustomHumeShieldBlocker`、`IOriginalRole`、`IManualPatch`、`ISpawnDefinition`、`ISpawnOnRoundStart`、`ISpawnCondition` |
+| 扩展接口 | `IIdentifiable`、`ICustomContent`、`ICallOnRegister`、`ICallOnUnregister`、`ICustomWaveRoleSpawner`、`IWaveSpawnRole`、`IWaveSpawnCountProvider`、`IWaveSorter<T>`、`IWeightedWave`、`IAbilityRole`、`IKeybind`、`ICooldown`、`IPlayerCondition`、`IEffects`、`ICustomHumeShieldStat`、`ICustomHumeShieldBlocker`、`IOriginalRole`、`IManualPatch`、`ISpawnDefinition`、`ISpawnOnRoundStart`、`ISpawnCondition` |
 | API 入口 | `CustomRoleApi`、`CustomTeamApi`、`CustomWaveApi`、`CustomItemApi`、`CustomAbilityApi`、`CustomEffectApi`、`CustomHumeShieldApi`、`PatchApi`、`EventApi`、`HintApi`、`AudioApi`、`CountdownApi`、`CancellationTokenApi` |
 | 公共运行时 | `CustomAbilityManager`、`HintManager`、`CountdownManager`、`ServerSpecificSettingManager`、`EventMethodManager`、`CustomEffectController`、`CustomEffectHandler`、`CustomItemEventHandler`、`CustomHumeShieldEventHandler`、`EnhancedEventsHandler`、`RoundStartSpawnManager` |
-| 值对象 / DTO | `EffectEntry`、`ItemEntry`、`RoleEntry`、`WaveSpawnEntry`、`WaveComposition`、`RelationEntry`、`TeamRef`、`CustomTeamRelation`、`PatchStatus`、`EventHandlerStatus`、`RegistrationSource`、`PositionEntry`、`SpawnPointEntry`、`PositionTeleport` |
+| 值对象 / DTO | `EffectEntry`、`ItemEntry`、`RoleEntry`、`WaveSpawnEntry`、`WaveComposition`、`RelationEntry`、`TeamEntry`、`CustomTeamRelation`、`PatchStatus`、`EventHandlerStatus`、`RegistrationSource`、`PositionEntry`、`SpawnPointEntry`、`PositionTeleport` |
 | 生命周期 | `AstraLifecycle`、`RegistrationScope` |
 | 事件与标注 | `PlayerEvents`、`ShootingEventArgs`、`ShotEventArgs`；`Astra.Attributes` 下的特性；`Astra.Enums` 下的枚举 |
 

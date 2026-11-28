@@ -79,18 +79,6 @@ public static class CustomWaveApi
     /// <returns>确实注销时返回 <see langword="true"/>。</returns>
     public static bool Unregister(string id) => CustomWaveManager.Unregister(id);
 
-    /// <summary>当前生效的角色生成器。</summary>
-    public static ICustomWaveRoleSpawner? RoleSpawner => CustomWaveRoleSpawner.Current;
-
-    /// <summary>注册角色生成器（宿主插件在启动时调用一次；会替换已有的生成器链）。</summary>
-    /// <param name="spawner">生成器实现。</param>
-    public static void SetRoleSpawner(ICustomWaveRoleSpawner spawner) => CustomWaveRoleSpawner.Set(spawner);
-
-    /// <summary>用委托注册角色生成器（会替换已有的生成器链）。</summary>
-    /// <param name="trySpawn">套用实现：角色 Id + 玩家 → 是否成功。</param>
-    public static void SetRoleSpawner(Func<string, Player, bool> trySpawn) =>
-        CustomWaveRoleSpawner.Set(CustomWaveRoleSpawner.FromDelegate(trySpawn));
-
     /// <summary>追加角色生成器：按注册顺序依次尝试，首个成功即结束。</summary>
     /// <param name="spawner">生成器实现。</param>
     public static void AddRoleSpawner(ICustomWaveRoleSpawner spawner) => CustomWaveRoleSpawner.Add(spawner);

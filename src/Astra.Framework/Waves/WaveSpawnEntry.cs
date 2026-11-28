@@ -32,17 +32,28 @@ public readonly struct WaveSpawnEntry
     /// <param name="role">自定义角色定义。</param>
     /// <param name="count">数量。</param>
     /// <returns>刷新型条目。</returns>
-    public static WaveSpawnEntry Custom(CustomRole role, int count) => new(RoleEntry.Custom(role), count);
+    public static WaveSpawnEntry FromCustom(CustomRole role, int count) =>
+        new(RoleEntry.FromCustom(role), count);
 
     /// <summary>用自定义角色 Id 创建条目。</summary>
     /// <param name="roleId">自定义角色 Id。</param>
     /// <param name="count">数量。</param>
     /// <returns>刷新型条目。</returns>
-    public static WaveSpawnEntry Custom(string roleId, int count) => new(RoleEntry.Custom(roleId), count);
+    public static WaveSpawnEntry FromCustom(string roleId, int count) =>
+        new(RoleEntry.FromCustom(roleId), count);
+
+    /// <summary>用已注册的自定义角色类型创建条目。</summary>
+    /// <typeparam name="T">自定义角色类型。</typeparam>
+    /// <param name="count">数量。</param>
+    /// <returns>刷新型条目。</returns>
+    /// <exception cref="InvalidOperationException">该类型尚未注册为角色模板。</exception>
+    public static WaveSpawnEntry FromCustom<T>(int count) where T : CustomRole =>
+        new(RoleEntry.FromCustom<T>(), count);
 
     /// <summary>用原版角色创建条目。</summary>
     /// <param name="role">原版角色类型。</param>
     /// <param name="count">数量。</param>
     /// <returns>刷新型条目。</returns>
-    public static WaveSpawnEntry Vanilla(RoleTypeId role, int count) => new(RoleEntry.Vanilla(role), count);
+    public static WaveSpawnEntry FromVanilla(RoleTypeId role, int count) =>
+        new(RoleEntry.FromVanilla(role), count);
 }

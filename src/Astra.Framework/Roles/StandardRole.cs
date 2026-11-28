@@ -87,32 +87,7 @@ public abstract class StandardRole : CustomRole, IAbilityRole, ICustomHumeShield
         if (CustomSpawnPoints is not { Count: > 0 })
             return;
 
-        if (TryPickSpawnPoint(CustomSpawnPoints, out var spawnPoint))
+        if (SpawnPointSelector.TryPick(CustomSpawnPoints, out var spawnPoint))
             spawnPoint.Teleport(player);
-    }
-
-    private static bool TryPickSpawnPoint(
-        IReadOnlyDictionary<SpawnPointEntry, float> spawnPoints,
-        out SpawnPointEntry point)
-    {
-        var candidates = new List<SpawnPointEntry>();
-        foreach (var pair in spawnPoints)
-        {
-            var probability = pair.Value;
-            if (float.IsNaN(probability) || probability <= 0f)
-                continue;
-
-            if (probability >= 1f || UnityEngine.Random.value <= probability)
-                candidates.Add(pair.Key);
-        }
-
-        if (candidates.Count == 0)
-        {
-            point = default;
-            return false;
-        }
-
-        point = candidates[UnityEngine.Random.Range(0, candidates.Count)];
-        return true;
     }
 }
