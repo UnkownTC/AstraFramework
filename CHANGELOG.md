@@ -2,6 +2,12 @@
 
 本项目的重要变更记录。版本号遵循 `MAJOR.MINOR.PATCH`。
 
+## [Unreleased]
+
+### Changed
+
+- 版本号改为对外推送 / 发布时统一决定，日常提交不修改版本号；新增 `docs/VERSIONING.md`，并同步 `AGENTS.md`、`docs/STANDARD.md` 的版本规则。
+
 ## [8.0.0] - 2026-11-22
 
 ### Changed

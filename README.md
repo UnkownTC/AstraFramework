@@ -289,6 +289,8 @@ tools/                   vsbuild.py、ApiDoc.cs
 - 修改或删除公开签名：MAJOR（需标注 `BREAKING` 并同步 `docs/API.md`）
 - 内部实现修复：PATCH
 
+版本号只在对外推送 / 发布时统一 bump，日常提交不修改；完整规则见 [docs/VERSIONING.md](docs/VERSIONING.md)。
+
 ## 许可证
 
 本项目使用 [MIT License](LICENSE)。

@@ -24,6 +24,7 @@ AstraFramework 是 SCP: Secret Laboratory 服务端框架库（LabAPI 之上）�
 | `AGENTS.md` | 本文件：协作与提交约定 | 每次动手前 |
 | `docs/STANDARD.md` | 架构规范：命名空间、可见性、依赖方向 | 新增类型/移动文件前 |
 | `docs/API.md` | 对外 API 速查 | 改公开签名时 |
+| `docs/VERSIONING.md` | 版本级别、bump 时机与发布检查单 | 发版 / 判断是否 BREAKING |
 | `src/Astra.Framework/` | 主程序集（按域分目录） | — |
 | `src/Astra.Analyzers/` | Roslyn 分析器（AST 系列规则） | 改规则时 |
 | `libs/` | 只读依赖（游戏与 LabAPI 公开化程序集） | 需要新引用时 |
@@ -36,7 +37,7 @@ AstraFramework 是 SCP: Secret Laboratory 服务端框架库（LabAPI 之上）�
 ## 2. 三条铁律
 
 1. **可回滚**：任何改动前，当前状态应能通过 `git checkout` 恢复；不制造不可逆状态。
-2. **不破坏使用者**：公开类型的删除/改名/签名变更属于破坏性变更，需升 MAJOR 并在提交信息注明。
+2. **不破坏使用者**：公开类型的删除/改名/签名变更属于破坏性变更，发布时按 MAJOR 处理，并在提交信息标注 `BREAKING`。
 3. **可追溯**：每次改动必须提交，提交信息包含改动范围与动机。
 
 除此之外不设额外流程——不强制 PR、不强制任务卡、不强制双人评审。
@@ -130,13 +131,15 @@ python tools/vsbuild.py src/Astra.Analyzers/Astra.Analyzers.csproj -p:Configurat
 
 ## 6. API 变更规则
 
-| 变更 | 版本 | 额外要求 |
-|---|---|---|
-| 新增公开类型/方法 | MINOR | — |
-| 修改公开签名 / 删除 | **MAJOR** | 提交信息标注 `BREAKING`，`docs/API.md` 同步 |
-| 修内部实现 | PATCH | — |
+版本号**只在对外推送 / 发布时统一 bump**，日常提交不修改版本号；完整规则见 `docs/VERSIONING.md`。
 
-新增公开 API 前先问一句：「业务真的需要直接调用它吗？」——能 internal 就 internal。
+| 变更 | 发布版本 | 额外要求 |
+|---|---|---|
+| 新增公开类型 / 方法 / 重载 / 可选参数 | MINOR | — |
+| 修改公开签名、删除公开成员、给已有公开接口加成员、改变默认行为 | **MAJOR** | 提交信息标注 `BREAKING`，`docs/API.md` 同步 |
+| 修内部实现 / 文档 / 非 API 重构 | PATCH | — |
+
+优先 MINOR：能新增并列接口 / 重载 / 类型解决，就不要改已有公开签名；破坏性变更攒批，一次 MAJOR，不要每个 breaking commit 都发版。新增公开 API 前先问一句：「业务真的需要直接调用它吗？」——能 internal 就 internal。
 
 ---
 
